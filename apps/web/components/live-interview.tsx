@@ -930,7 +930,11 @@ export function LiveInterview() {
                   ready?.llm.ready,
                 ],
                 ["Cohere Nano", "LISTENING", ready?.stt.ready],
-                ["Kokoro neural voice", "SPEAKING", ready?.tts.ready],
+                [
+                  ready?.tts.model ?? "Chatterbox Nano",
+                  "SPEAKING",
+                  ready?.tts.ready,
+                ],
               ].map(([name, label, ok]) => (
                 <div className="model-row" key={String(label)}>
                   <span>

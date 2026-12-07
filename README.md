@@ -13,7 +13,7 @@ The application includes a **local interviewer-agent studio and live voice pract
 - Save resume, audio/video proctoring, hint, and recording preferences.
 - Edit drafts, publish immutable configurations, duplicate, search, filter, and archive agents.
 - Persist configurations in PostgreSQL with Docker, or SQLite without Docker.
-- Conduct microphone-based English interviews with Cohere Nano STT, Ollama LFM3, and Kokoro neural speech.
+- Conduct microphone-based English interviews with Cohere Nano STT, Ollama LFM3, and Chatterbox Nano neural speech.
 - Save interview transcripts, speech audio, and evidence-linked feedback automatically.
 - Keep a diagnostic English speech check for the optional offline Cohere endpoint.
 
@@ -96,7 +96,7 @@ compose.yaml             Development web, API, and PostgreSQL services
 
 ## Live voice interview
 
-Open [the interview room](http://localhost:3000/interview), choose a role or one of your agents, and click **Start voice interview**. Allow microphone access. The interviewer speaks its question, listens to your answer, transcribes it with Cohere, and asks a contextual follow-up using your local Ollama `lfm3:latest` model. Kokoro `af_heart` provides local neural English speech output.
+Open [the interview room](http://localhost:3000/interview), choose a role or one of your agents, and click **Start voice interview**. Allow microphone access. The interviewer speaks its question, listens to your answer, transcribes it with Cohere, and asks a contextual follow-up using your local Ollama `lfm3:latest` model. Chatterbox Nano with its built-in voice provides local neural English speech output.
 
 Use headphones for echo cancellation. A pause of about 1.8 seconds ends an answer; **Done speaking** sends it immediately. Long answers are split into bounded audio chunks without asking a new question until you stop speaking. You can pause the microphone, replay the question, or interrupt the interviewer by speaking. **End & get feedback** saves the interview and evaluates demonstrated skills against the frozen agent rubric. Empty interviews are not rated.
 
@@ -119,15 +119,15 @@ Code is reviewed by the LLM and **is not executed**. The notepad does not claim 
 
 ### Prepare the local voice
 
-After preparing Cohere below, install the voice runtime using Python 3.12 or 3.13 (Kokoro does not support system Python 3.14):
+After preparing Cohere below, install the separate Chatterbox Nano CPU runtime with Python 3.12:
 
 ```bash
 uv venv --python 3.12 .venv-tts
-uv pip install --python .venv-tts/bin/python -r services/api/requirements-voice.txt
-python3 scripts/prepare-voice.py
+uv pip install --python .venv-tts/bin/python --index-strategy unsafe-best-match -r services/api/requirements-voice.txt
+.venv-tts/bin/python scripts/prepare-voice.py
 ```
 
-The preparation script verifies voice checkpoint SHA-256 hashes. These are one-time online downloads. Voice generation itself uses local files. Ensure `ollama list` includes your imported `lfm3:latest` model, and Ollama is running on port 11434. Override `OLLAMA_MODEL`/`OLLAMA_BASE_URL` when needed.
+The preparation script downloads the pinned Nano checkpoint revision into `.models/chatterbox-nano` (about 1.9 GB). These are one-time online downloads; startup loads local weights with Hugging Face offline mode enabled. The voice package is pinned to the tested Nano-capable source revision. Ensure `ollama list` includes your imported `lfm3:latest` model, and Ollama is running on port 11434. Override `OLLAMA_MODEL`/`OLLAMA_BASE_URL` when needed.
 
 Build once and start all Vouch services:
 
@@ -136,11 +136,13 @@ npm --prefix apps/web run build
 ./scripts/start-local.sh
 ```
 
-The script starts the API (8000), Cohere (8101), Kokoro (8102), and web app (3000), bound to loopback. It uses the existing Ollama process and does not stop it. Speech, model, and voice environments are separate. Stop the stack with Ctrl+C. `/interviews/readiness` checks all three model services before enabling the interview.
+The script starts the API (8000), Cohere (8101), Chatterbox Nano (8102), and web app (3000), bound to loopback. It uses the existing Ollama process and does not stop it. Speech, model, and voice environments are separate. Stop the stack with Ctrl+C. `/interviews/readiness` checks all three model services before enabling the interview.
+
+Nano supports fillers such as “um” and “hmm” in speech text and expressive tags such as `[chuckle]`. Long replies are split into short segments to avoid the model’s generation limit. `CHATTERBOX_THREADS` defaults to 4; `TTS_TIMEOUT_SECONDS` defaults to 600 and the web proxy allows 660 seconds. On the tested laptop, warm CPU runs took 11–13 seconds for about 3 seconds of audio, so replies have noticeable latency. Previously saved speech audio is preserved and replays in its original voice; newly generated audio uses Nano.
 
 Interviews, answer chunks, messages, and evaluation are persisted in the database. Audio is saved by default as WAV speech segments; disabling `record_audio` retains the transcript without retaining audio bytes. Recordings are speech turns, not continuous video or gap-free meeting recordings. Answers are committed before requesting the next LLM response, and retries do not duplicate completed turns.
 
-For Docker, add `compose.voice.yaml` after `compose.speech.yaml`. Voice weights are mounted read-only on the isolated speech network. The API container must be able to reach an Ollama service containing your LFM3 model; a host Ollama bound only to `127.0.0.1` is not reachable through Docker's host gateway. Configure a reachable service explicitly. This container path has not been runtime-tested on this machine because Docker is unavailable.
+For Docker, add `compose.voice.yaml` after `compose.speech.yaml`. Voice weights are mounted read-only on the isolated speech network. The API container must be able to reach an Ollama service containing your LFM3 model; a host Ollama bound only to `127.0.0.1` is not reachable through Docker's host gateway. Configure a reachable service explicitly. This container path has not been runtime-tested on this machine because access to the Docker daemon is unavailable.
 
 ## Offline English speech: Cohere Transcribe 2.0 Nano
 
@@ -196,7 +198,7 @@ curl -X POST 'http://localhost:8000/speech/transcriptions?language=en' \
 
 HTTP uploads accept uncompressed PCM WAV: mono, 16 kHz, 16-bit, at most 60 seconds and 2 MiB. Other language settings are rejected; selecting English is a decoding instruction, not verification of the spoken language. The CLI accepts local audio formats supported by the processor.
 
-The model has **no native streaming or speaker diarization**. Live meetings still need resampling, VAD/end-of-turn segmentation, interruptions, and participant attribution. The live room adds a separate Kokoro neural text-to-speech service. `/speech/status` reports endpoint configuration, not model health. Unit tests use mocked model components; they must not download checkpoints.
+The model has **no native streaming or speaker diarization**. Live meetings still need resampling, VAD/end-of-turn segmentation, interruptions, and participant attribution. The live room adds a separate Chatterbox Nano text-to-speech service. `/speech/status` reports endpoint configuration, not model health. Unit tests use mocked model components; they must not download checkpoints.
 
 ## Next milestones
 

@@ -157,7 +157,9 @@ def conversation_prompt(interview: Interview) -> list[dict]:
     instructions = (
         "You are Vouch, a warm professional interviewer conducting a live English interview. "
         "Return JSON matching the supplied schema. Put only natural spoken sentences in speech. "
-        "Keep speech concise and ask one focused question at a time. Never speak JSON, markdown, "
+        "Keep speech concise and ask one focused question at a time. "
+        "Natural hesitations such as Hmm or Um are allowed sparingly. "
+        "Never speak JSON, markdown, "
         "code, hidden reasoning, or stage directions. Use notes for written code explanations. "
         "Start with a welcome and a question about experience, except in a coding-only round. "
         "In a coding-only round, immediately open the first coding task instead. "
@@ -469,7 +471,10 @@ async def readiness():
     speech = os.getenv("STT_BASE_URL", "").rstrip("/")
     voice = os.getenv("TTS_BASE_URL", "http://127.0.0.1:8102").rstrip("/")
 
+    voice_model = "Chatterbox Nano"
+
     async def check(url, kind):
+        nonlocal voice_model
         if not url:
             return False
         try:
@@ -479,6 +484,8 @@ async def readiness():
             if kind == "llm":
                 names = {entry["name"] for entry in response.json().get("models", [])}
                 return model in names or f"{model}:latest" in names
+            if kind == "tts":
+                voice_model = response.json().get("model", voice_model)
             return response.json().get("status") == "ok"
         except (httpx.HTTPError, ValueError, KeyError):
             return False
@@ -492,7 +499,7 @@ async def readiness():
         "ready": llm_ok and stt_ok and tts_ok,
         "llm": {"model": model, "ready": llm_ok},
         "stt": {"model": "Cohere Transcribe 2.0 Nano", "ready": stt_ok},
-        "tts": {"model": "Kokoro", "ready": tts_ok},
+        "tts": {"model": voice_model, "ready": tts_ok},
         "language": "en",
     }
 
@@ -655,7 +662,9 @@ async def speak_reply(interview_id: UUID, message_id: UUID, session: Database):
             return Response(recording.audio, media_type="audio/wav")
         try:
             base = os.getenv("TTS_BASE_URL", "http://127.0.0.1:8102").rstrip("/")
-            async with httpx.AsyncClient(timeout=90) as client:
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(float(os.getenv("TTS_TIMEOUT_SECONDS", "600")), connect=5)
+            ) as client:
                 response = await client.post(f"{base}/synthesize", json={"text": item["text"]})
                 response.raise_for_status()
             audio = response.content

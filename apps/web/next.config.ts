@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
+  // CPU speech synthesis may take several minutes for a long interview reply.
+  experimental: { proxyTimeout: 660_000 },
   async rewrites() {
     return [
       {

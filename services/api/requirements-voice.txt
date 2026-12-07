@@ -1,5 +1,9 @@
-# Python 3.12 or 3.13; keep separate from the system Python 3.14 environment.
-kokoro-onnx==0.6.1
+# Python 3.12; keep TTS separate from the API and Cohere runtimes.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0+cpu
+torchaudio==2.6.0+cpu
+# Pin the tested Nano-capable source revision.
+chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757c90cfcc407baa57dc25a7d25217
 soundfile>=0.13,<1
 fastapi>=0.115,<1
 uvicorn>=0.34,<1

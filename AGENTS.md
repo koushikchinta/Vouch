@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-`apps/web/` contains the Next.js App Router frontend: routes and global styles live in `app/`, `components/` holds the editor and template gallery, while agent types, API helpers, and templates live in `lib/`. `services/api/vouch/` contains the FastAPI application, Pydantic schemas, and SQLAlchemy models. Tests live in `services/api/tests/`. `vouch/interviews.py` runs saved voice interviews with Ollama LFM3; local services use Cohere Nano and Kokoro. `compose.yaml` connects web, API, and PostgreSQL.
+`apps/web/` contains the Next.js App Router frontend: routes and global styles live in `app/`, `components/` holds the editor and template gallery, while agent types, API helpers, and templates live in `lib/`. `services/api/vouch/` contains the FastAPI application, Pydantic schemas, and SQLAlchemy models. Tests live in `services/api/tests/`. `vouch/interviews.py` runs saved voice interviews with Ollama LFM3; local services use Cohere Nano and Chatterbox Nano. `compose.yaml` connects web, API, and PostgreSQL.
 
 ## Build, Test, and Development Commands
 

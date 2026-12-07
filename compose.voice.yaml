@@ -16,12 +16,14 @@ services:
       context: .
       dockerfile: services/api/Dockerfile.voice
     environment:
-      KOKORO_MODEL_DIR: /models/kokoro
+      CHATTERBOX_MODEL_DIR: /models/chatterbox-nano
+      CHATTERBOX_THREADS: "4"
+      HF_HUB_OFFLINE: "1"
     networks: [speech_internal]
     volumes:
       - type: bind
-        source: ./.models/kokoro
-        target: /models/kokoro
+        source: ./.models/chatterbox-nano
+        target: /models/chatterbox-nano
         read_only: true
         bind:
           create_host_path: false
@@ -30,4 +32,4 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 45s
+      start_period: 3m

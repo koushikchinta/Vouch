@@ -1,33 +1,33 @@
-"""Download verified Kokoro voice files once; runtime inference stays local."""
+"""Download a pinned Chatterbox Nano checkpoint once for offline runtime use."""
 
-import hashlib
+import os
 from pathlib import Path
-from urllib.request import urlopen
 
-root = Path(__file__).resolve().parents[1] / ".models" / "kokoro"
-root.mkdir(parents=True, exist_ok=True)
-files = {
-    "kokoro-v1.0.onnx": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
-    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
-}
-for name, expected in files.items():
-    destination = root / name
-    if (
-        destination.is_file()
-        and hashlib.file_digest(destination.open("rb"), "sha256").hexdigest()
-        == expected
-    ):
-        print(f"Ready: {name}")
-        continue
-    temporary = destination.with_suffix(destination.suffix + ".partial")
-    digest = hashlib.sha256()
-    url = f"https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/{name}"
-    with urlopen(url, timeout=120) as source, temporary.open("wb") as output:
-        while chunk := source.read(1024 * 1024):
-            digest.update(chunk)
-            output.write(chunk)
-    if digest.hexdigest() != expected:
-        temporary.unlink()
-        raise RuntimeError(f"Voice file checksum mismatch: {name}")
-    temporary.replace(destination)
-    print(f"Ready: {name}")
+from huggingface_hub import snapshot_download
+
+revision = "71ccd1d0081b430592cea481f4307e764e07bc64"
+root = Path(
+    os.getenv(
+        "CHATTERBOX_MODEL_DIR",
+        str(Path(__file__).resolve().parents[1] / ".models" / "chatterbox-nano"),
+    )
+)
+files = [
+    "t3_nano_v1.safetensors",
+    "s3gen_meanflow.safetensors",
+    "ve.safetensors",
+    "conds.pt",
+    "added_tokens.json",
+    "merges.txt",
+    "special_tokens_map.json",
+    "tokenizer_config.json",
+    "vocab.json",
+]
+snapshot_download(
+    "ResembleAI/chatterbox-nano",
+    revision=revision,
+    local_dir=root,
+    allow_patterns=files,
+    max_workers=2,
+)
+print(f"Chatterbox Nano ready: {root}")
