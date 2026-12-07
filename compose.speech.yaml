@@ -1,0 +1,39 @@
+# Prepare the Nano checkpoint first; see README.md.
+# docker compose -f compose.yaml -f compose.speech.yaml up --build
+services:
+  api:
+    environment:
+      STT_BASE_URL: http://cohere-stt:8000/v1
+      COHERE_STT_MODEL: CohereLabs/cohere-transcribe-2.0-nano
+    networks: [default, speech_internal]
+    depends_on:
+      cohere-stt:
+        condition: service_healthy
+  cohere-stt:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile.speech
+    environment:
+      COHERE_MODEL_DIR: /models/cohere-transcribe-2.0-nano
+      COHERE_DEVICE: cpu
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    networks: [speech_internal]
+    volumes:
+      - type: bind
+        source: ./.models/cohere-transcribe-2.0-nano
+        target: /models/cohere-transcribe-2.0-nano
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 5m
+
+networks:
+  speech_internal:
+    internal: true

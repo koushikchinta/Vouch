@@ -1,0 +1,33 @@
+# Add after compose.speech.yaml for local neural voice.
+# Set OLLAMA_BASE_URL to a host/service reachable from the API container.
+services:
+  api:
+    environment:
+      TTS_BASE_URL: http://voice:8000
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-lfm3:latest}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      voice:
+        condition: service_healthy
+  voice:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile.voice
+    environment:
+      KOKORO_MODEL_DIR: /models/kokoro
+    networks: [speech_internal]
+    volumes:
+      - type: bind
+        source: ./.models/kokoro
+        target: /models/kokoro
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s

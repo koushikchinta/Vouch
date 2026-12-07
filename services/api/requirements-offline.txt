@@ -1,0 +1,11 @@
+-r requirements.lock
+python-multipart>=0.0.20,<1
+
+# Install separately from the lightweight API environment (Python 3.11+).
+# Install a CPU or CUDA build of torch appropriate to your host first.
+# Cohere ASR v2 requires this unreleased Transformers implementation.
+transformers @ https://github.com/huggingface/transformers/archive/99072df78023800debf516bf7f37b92ba39ebfeb.zip
+numpy>=2,<3
+librosa>=0.11,<1
+soundfile>=0.13,<1
+sentencepiece>=0.2,<1
