@@ -9,6 +9,7 @@ import {
   AudioLines,
   Check,
   CheckCircle2,
+  Code2,
   Clock3,
   History,
   Loader2,
@@ -22,6 +23,8 @@ import {
   Volume2,
 } from "lucide-react";
 import { Agent, api } from "@/lib/agents";
+import { CodingNotepad } from "@/components/coding-notepad";
+import { CodingAction, CodingTask, NotepadHandle } from "@/lib/coding";
 import { Microphone, openMicrophone } from "@/lib/microphone";
 
 type Message = {
@@ -29,6 +32,8 @@ type Message = {
   role: "user" | "assistant";
   text: string;
   timestamp: string;
+  notes?: string;
+  assistance?: boolean;
 };
 type Evaluation = {
   summary: string;
@@ -51,7 +56,10 @@ type Interview = {
     level: string;
     duration_minutes: number;
     record_audio: boolean;
+    allow_hints: boolean;
+    activities?: string[];
   };
+  tasks?: CodingTask[];
   messages: Message[];
   evaluation: Evaluation | null;
   created_at: string;
@@ -73,6 +81,7 @@ type Saved = {
 type Phase =
   | "idle"
   | "processing"
+  | "coding"
   | "listening"
   | "speaking"
   | "paused"
@@ -92,6 +101,9 @@ export function LiveInterview() {
   const [saved, setSaved] = useState<Saved[]>([]);
   const [selected, setSelected] = useState(searchParams.get("agent") ?? "");
   const [role, setRole] = useState("Software Engineer");
+  const [allowHints, setAllowHints] = useState(true);
+  const [selectedTaskId, setSelectedTaskId] = useState("");
+  const notepadRef = useRef<NotepadHandle | null>(null);
   const [level, setLevel] = useState("Mid-level");
   const [interview, setInterview] = useState<Interview | null>(null);
   const [phase, setPhaseState] = useState<Phase>("idle");
@@ -123,8 +135,16 @@ export function LiveInterview() {
     if (alive.current) setPhaseState(next);
   }
   function updateSession(next: Interview) {
+    const previousTask = sessionRef.current?.tasks?.find(
+      (task) => task.status === "active",
+    );
+    const nextTask = next.tasks?.find((task) => task.status === "active");
     sessionRef.current = next;
-    if (alive.current) setInterview(next);
+    if (alive.current) {
+      setInterview(next);
+      if (nextTask && nextTask.id !== previousTask?.id)
+        setSelectedTaskId(nextTask.id);
+    }
   }
   async function refreshReadiness() {
     try {
@@ -188,6 +208,12 @@ export function LiveInterview() {
     }
   }, [interview?.status, interview?.id]);
 
+  function listeningPhase(): Phase {
+    return sessionRef.current?.tasks?.some((task) => task.status === "active")
+      ? "coding"
+      : "listening";
+  }
+
   async function speak(session: Interview) {
     const last = session.messages
       .filter((item) => item.role === "assistant")
@@ -221,7 +247,7 @@ export function LiveInterview() {
     const audio = new Audio(objectUrl.current);
     player.current = audio;
     audio.onended = () => {
-      if (!ending.current) changePhase("listening");
+      if (!ending.current) changePhase(listeningPhase());
     };
     audio.onerror = () => {
       setError("Audio playback failed. Replay the question to continue.");
@@ -256,12 +282,13 @@ export function LiveInterview() {
                 body: segment.audio,
               },
             );
-            if (!chunks.current.includes(result.id)) {
+            if (result.text.trim() && !chunks.current.includes(result.id)) {
               chunks.current.push(result.id);
               setPartial((text) => `${text} ${result.text}`.trim());
             }
           }
           if (segment.final && chunks.current.length) {
+            await notepadRef.current?.flush();
             const next = await api<Interview>(
               `/interviews/${session.id}/turns`,
               {
@@ -277,7 +304,10 @@ export function LiveInterview() {
             if (!ending.current) await speak(next);
             chunks.current = [];
             activeTurn.current = "";
-          } else if (segment.final && !ending.current) changePhase("listening");
+          } else if (segment.final) {
+            activeTurn.current = "";
+            if (!ending.current) changePhase(listeningPhase());
+          }
           queue.current.shift();
         }
       } catch (err) {
@@ -300,14 +330,16 @@ export function LiveInterview() {
       enabled: () =>
         !mutedRef.current &&
         !ending.current &&
-        (phaseRef.current === "listening" || phaseRef.current === "speaking"),
+        (phaseRef.current === "listening" ||
+          phaseRef.current === "coding" ||
+          phaseRef.current === "speaking"),
       onLevel: (value) => {
         if (alive.current) setVolume(value);
       },
       onVoice: () => {
         if (phaseRef.current === "speaking") {
           player.current?.pause();
-          changePhase("listening");
+          changePhase(listeningPhase());
         }
       },
       onSegment: (audio, final) => {
@@ -334,7 +366,9 @@ export function LiveInterview() {
         session = await api<Interview>("/interviews", {
           method: "POST",
           body: JSON.stringify(
-            selected ? { agent_id: selected } : { role, level },
+            selected
+              ? { agent_id: selected, allow_hints: allowHints }
+              : { role, level, allow_hints: allowHints },
           ),
         });
         updateSession(session);
@@ -368,6 +402,7 @@ export function LiveInterview() {
     changePhase("finishing");
     setError("");
     try {
+      await notepadRef.current?.flush();
       await drainQueue();
       if (queue.current.length)
         throw new Error(
@@ -405,7 +440,111 @@ export function LiveInterview() {
     }
   }
 
+  async function openCodingNotepad() {
+    const current = sessionRef.current;
+    if (!current) return;
+    const activeTask = current.tasks?.find((task) => task.status === "active");
+    if (activeTask) {
+      setSelectedTaskId(activeTask.id);
+      requestAnimationFrame(() => notepadRef.current?.show());
+      return;
+    }
+    if (draining.current || queue.current.length) {
+      setError(
+        "Please finish or retry your spoken answer before opening the notepad.",
+      );
+      return;
+    }
+    const requestId = crypto.randomUUID();
+    const perform = async () => {
+      player.current?.pause();
+      microphone.current?.reset();
+      setError("");
+      changePhase("processing");
+      const next = await api<Interview>(
+        `/interviews/${current.id}/coding/open`,
+        {
+          method: "POST",
+          body: JSON.stringify({ request_id: requestId }),
+        },
+      );
+      updateSession(next);
+      const task = next.tasks?.find((item) => item.status === "active");
+      if (task) setSelectedTaskId(task.id);
+      if (microphone.current) await speak(next);
+      else changePhase("idle");
+      requestAnimationFrame(() => notepadRef.current?.show());
+    };
+    retry.current = async () => {
+      try {
+        await perform();
+      } catch (err) {
+        setError((err as Error).message);
+        changePhase("paused");
+      }
+    };
+    try {
+      await perform();
+    } catch (err) {
+      setError((err as Error).message);
+      changePhase("paused");
+    }
+  }
+
+  async function codingAction(
+    kind: CodingAction,
+    question: string,
+    task: CodingTask,
+  ) {
+    const session = sessionRef.current;
+    if (!session || draining.current)
+      throw new Error("Please wait for your spoken answer to finish.");
+    const requestId = crypto.randomUUID();
+    const perform = async () => {
+      await enableMicrophone();
+      player.current?.pause();
+      microphone.current?.reset();
+      changePhase("processing");
+      setError("");
+      const next = await api<Interview>(
+        `/interviews/${session.id}/coding/${task.id}/actions`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            request_id: requestId,
+            kind,
+            question,
+            revision: task.revision,
+          }),
+        },
+      );
+      updateSession(next);
+      await speak(next);
+    };
+    retry.current = async () => {
+      try {
+        await perform();
+      } catch (err) {
+        setError((err as Error).message);
+        changePhase("paused");
+      }
+    };
+    try {
+      await perform();
+    } catch (err) {
+      setError((err as Error).message);
+      changePhase("paused");
+      throw err;
+    }
+  }
+
   async function openSaved(id: string) {
+    try {
+      await notepadRef.current?.flush();
+    } catch (err) {
+      setError((err as Error).message);
+      return;
+    }
     microphone.current?.close();
     microphone.current = null;
     player.current?.pause();
@@ -426,6 +565,11 @@ export function LiveInterview() {
   }
 
   const active = interview?.status === "active";
+  const tasks = interview?.tasks ?? [];
+  const codingTask =
+    tasks.find((task) => task.id === selectedTaskId) ??
+    tasks.find((task) => task.status === "active") ??
+    tasks.at(-1);
   const busy = phase === "processing" || phase === "finishing";
   const phaseText =
     muted && active
@@ -433,6 +577,7 @@ export function LiveInterview() {
       : {
           idle: "Ready when you are",
           processing: "Thinking through your answer…",
+          coding: "Your notepad is ready",
           listening: "I’m listening",
           speaking: "Your interviewer is speaking",
           paused: "Let’s reconnect",
@@ -473,17 +618,15 @@ export function LiveInterview() {
         {error && (
           <div className="alert error" role="alert">
             <span>{error}</span>
-            {retry.current && (
-              <button
-                onClick={() => {
-                  setError("");
-                  void retry.current?.();
-                }}
-              >
-                <RotateCcw size={14} />
-                Retry
-              </button>
-            )}
+            <button
+              onClick={() => {
+                setError("");
+                void (retry.current?.() ?? refreshReadiness());
+              }}
+            >
+              <RotateCcw size={14} />
+              Retry
+            </button>
           </div>
         )}
         <div className="live-grid">
@@ -491,7 +634,7 @@ export function LiveInterview() {
             <div className="conversation-top">
               <span>
                 <span
-                  className={`live-dot ${phase === "listening" || phase === "speaking" ? "on" : ""}`}
+                  className={`live-dot ${phase === "listening" || phase === "coding" || phase === "speaking" ? "on" : ""}`}
                 />
                 {interview ? interview.agent.role : "Your voice interview"}
               </span>
@@ -521,13 +664,15 @@ export function LiveInterview() {
               <p>
                 {phase === "idle"
                   ? "One question at a time. Space to think. A voice on the other side."
-                  : phase === "listening"
-                    ? "Take your time. A short pause sends your answer automatically."
-                    : phase === "speaking"
-                      ? "You can interrupt by speaking, or replay the question below."
-                      : phase === "completed"
-                        ? "Your transcript, feedback, and available audio are saved."
-                        : "Your conversation is saved as you go."}
+                  : phase === "coding"
+                    ? "Take your time coding. Ask for a hint aloud, or use the notepad’s help controls."
+                    : phase === "listening"
+                      ? "Take your time. A short pause sends your answer automatically."
+                      : phase === "speaking"
+                        ? "You can interrupt by speaking, or replay the question below."
+                        : phase === "completed"
+                          ? "Your transcript, feedback, and available audio are saved."
+                          : "Your conversation is saved as you go."}
               </p>
             </div>
             <div
@@ -548,6 +693,14 @@ export function LiveInterview() {
                       {item.role === "assistant" ? "Interviewer" : "You"}
                     </strong>
                     <p>{item.text}</p>
+                    {item.assistance && (
+                      <span className="assistance-label">
+                        Assistance recorded
+                      </span>
+                    )}
+                    {item.notes && (
+                      <pre className="interview-guidance">{item.notes}</pre>
+                    )}
                   </div>
                 </div>
               ))}
@@ -600,7 +753,7 @@ export function LiveInterview() {
                     <Volume2 size={15} />
                     Replay question
                   </button>
-                  {phase === "listening" && (
+                  {(phase === "listening" || phase === "coding") && (
                     <button
                       className="button secondary"
                       onClick={() => microphone.current?.flush()}
@@ -614,7 +767,7 @@ export function LiveInterview() {
                       className="button secondary"
                       onClick={() => {
                         player.current?.pause();
-                        changePhase("listening");
+                        changePhase(listeningPhase());
                       }}
                     >
                       <Pause size={15} />
@@ -660,6 +813,25 @@ export function LiveInterview() {
                 </button>
               )}
             </div>
+            {active && interview.agent.activities?.includes("Coding") && (
+              <div className="notepad-launcher">
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => void openCodingNotepad()}
+                >
+                  <Code2 size={16} />
+                  {tasks.some((task) => task.status === "active")
+                    ? "Show coding notepad"
+                    : "Open coding notepad"}
+                </button>
+                <span>
+                  {tasks.some((task) => task.status === "active")
+                    ? "Your task and saved code are below."
+                    : "Open the current coding problem here in Vouch."}
+                </span>
+              </div>
+            )}
             <div className="live-save">
               <ShieldCheck size={13} />
               {interview?.agent.record_audio === false
@@ -694,6 +866,14 @@ export function LiveInterview() {
                       </option>
                     ))}
                   </select>
+                </label>
+                <label className="practice-hints">
+                  <input
+                    type="checkbox"
+                    checked={interview?.agent.allow_hints ?? allowHints}
+                    onChange={(event) => setAllowHints(event.target.checked)}
+                  />
+                  Allow hints and coding help
                 </label>
                 {!selected && (
                   <>
@@ -787,12 +967,60 @@ export function LiveInterview() {
                 complete.
               </p>
               <small>
-                Microphone-only practice. Camera proctoring and coding tasks
-                aren’t active in this room.
+                Coding tasks open in your Vouch notepad. Camera proctoring is
+                not active in this room.
               </small>
             </section>
           </aside>
         </div>
+        {codingTask && interview && (
+          <>
+            {tasks.length > 1 && (
+              <div className="coding-task-tabs" aria-label="Coding tasks">
+                {tasks.map((task, index) => (
+                  <button
+                    key={task.id}
+                    className={task.id === codingTask.id ? "selected" : ""}
+                    onClick={() => {
+                      void (async () => {
+                        try {
+                          await notepadRef.current?.flush();
+                          setSelectedTaskId(task.id);
+                        } catch (err) {
+                          setError((err as Error).message);
+                        }
+                      })();
+                    }}
+                  >
+                    {index + 1}. {task.title}
+                  </button>
+                ))}
+              </div>
+            )}
+            <CodingNotepad
+              key={`${interview.id}-${codingTask.id}`}
+              ref={notepadRef}
+              interviewId={interview.id}
+              task={codingTask}
+              hintsAllowed={interview.agent.allow_hints}
+              readOnly={
+                interview.status !== "active" || codingTask.status !== "active"
+              }
+              busy={busy}
+              onAction={codingAction}
+              onSaved={(task) => {
+                const current = sessionRef.current;
+                if (current?.id !== interview.id) return;
+                updateSession({
+                  ...current,
+                  tasks: (current.tasks ?? []).map((item) =>
+                    item.id === task.id ? task : item,
+                  ),
+                });
+              }}
+            />
+          </>
+        )}
         {interview?.evaluation && (
           <section className="evaluation-panel">
             <div className="evaluation-heading">

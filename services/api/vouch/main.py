@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from vouch.coding import router as coding_router
 from vouch.database import Agent, Base, engine, get_session
 from vouch.interviews import router as interview_router
 from vouch.schemas import AgentConfig, AgentOut, StatusUpdate
@@ -26,6 +27,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Vouch API", version="0.1.0", lifespan=lifespan)
 app.include_router(speech_router)
 app.include_router(interview_router)
+app.include_router(coding_router)
 Database = Annotated[Session, Depends(get_session)]
 
 

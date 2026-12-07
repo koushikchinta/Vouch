@@ -17,7 +17,7 @@ The application includes a **local interviewer-agent studio and live voice pract
 - Save interview transcripts, speech audio, and evidence-linked feedback automatically.
 - Keep a diagnostic English speech check for the optional offline Cohere endpoint.
 
-This milestone has no authentication or tenant isolation. Use it locally with sample data. Publishing stores a configuration; it does not launch an interviewer. The live room supports spoken practice interviews and evaluation. HR assignments, resume uploads, coding tasks, meeting bots, video recording, and proctoring are not connected yet. The API rejects startup when `VOUCH_MODE` is set to anything other than `development`.
+This milestone has no authentication or tenant isolation. Use it locally with sample data. Publishing stores a configuration; it does not launch an interviewer. The live room supports spoken practice interviews and evaluation. HR assignments, resume uploads, meeting bots, video recording, proctoring, and code execution are not connected yet. The API rejects startup when `VOUCH_MODE` is set to anything other than `development`.
 
 ## Start with Docker
 
@@ -100,7 +100,22 @@ Open [the interview room](http://localhost:3000/interview), choose a role or one
 
 Use headphones for echo cancellation. A pause of about 1.8 seconds ends an answer; **Done speaking** sends it immediately. Long answers are split into bounded audio chunks without asking a new question until you stop speaking. You can pause the microphone, replay the question, or interrupt the interviewer by speaking. **End & get feedback** saves the interview and evaluates demonstrated skills against the frozen agent rubric. Empty interviews are not rated.
 
-The live room is microphone-only practice. It does not enforce resume or camera requirements from company assessment configurations. Those workflows remain separate future milestones. Agent settings are snapshotted when you start; editing an agent does not change an existing interview.
+The live room supports voice practice and an in-app coding notepad. It does not enforce resume or camera requirements from company assessment configurations. Those workflows remain separate future milestones. Agent settings are snapshotted when you start; editing an agent does not change an existing interview.
+
+### Live coding and help
+
+The interviewer can open a coding task directly in Vouch. A coding-only agent starts with a task; in mixed interviews the model decides when an exercise fits, or you can say **“Can we do a coding exercise?”**. The spoken request and notepad are driven by validated model actions.
+
+- The notepad shows the problem, language, and optional starter signature. Tab inserts spaces, and Ctrl/Cmd+S saves immediately.
+- Drafts autosave after a short pause. Version checks prevent a stale tab from overwriting a newer draft; a failed save retains the code in the editor.
+- Ask **“Can you give me a hint?”** aloud, click **Give me a hint**, or type a question into **Ask for help**. Pending edits save before the interviewer reads your draft.
+- Hints begin with a nudge and can progress to explanations or code discussion when requested. Written guidance appears beside the conversation and is also summarized aloud.
+- Use **Submit code** to freeze the solution and ask the interviewer to review it. Saved tasks, submissions, and assistance history are restored with the interview.
+- While a task is active, quiet coding time does not trigger another question. The microphone stays available for questions and explanations.
+
+**Allow hints and coding help** defaults to on in the practice room and can be disabled before starting. It is an explicit practice-session override; it does not modify the agent's published configuration. Disabled hints are enforced by the API. The evaluator receives submitted code, draft status, and the assistance record so it can distinguish independent work from helped work.
+
+Code is reviewed by the LLM and **is not executed**. The notepad does not claim passing tests or runtime correctness. Isolated execution remains a separate Judge0 milestone. Company resume and camera readiness checks are not enforced in this practice room.
 
 ### Prepare the local voice
 
@@ -188,7 +203,7 @@ The model has **no native streaming or speaker diarization**. Live meetings stil
 1. Supabase authentication, personal/company workspaces, and enforced membership permissions.
 2. Interview assignments with frozen configuration snapshots, resume collection, and readiness checks.
 3. Attendee meeting integration and a shared voice interview controller.
-4. Synchronized candidate tasks, Monaco editor, and isolated Judge0 execution.
+4. Extend the live coding notepad with isolated Judge0 execution and richer editor features.
 5. Saved interview events, recordings, evaluator reports, and reviewable proctoring observations.
 6. Background processing with Celery/Redis and native Vouch voice through LiveKit.
 

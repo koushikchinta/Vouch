@@ -57,6 +57,22 @@ class Interview(Base):
     )
 
 
+class CodingTask(Base):
+    __tablename__ = "interview_coding_tasks"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    interview_id: Mapped[str] = mapped_column(ForeignKey("interviews.id"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    prompt: Mapped[str] = mapped_column(String)
+    language: Mapped[str] = mapped_column(String(20))
+    code: Mapped[str] = mapped_column(String, default="")
+    status: Mapped[str] = mapped_column(String(20), default="active")
+    revision: Mapped[int] = mapped_column(Integer, default=0)
+    submissions: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
+
+
 class Recording(Base):
     __tablename__ = "interview_recordings"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)

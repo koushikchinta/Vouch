@@ -2420,3 +2420,363 @@ h1 {
     flex-basis: 40%;
   }
 }
+
+/* Interview coding notepad */
+.coding-notepad {
+  margin-top: 26px;
+  background: #fff;
+  border: 1px solid #dce6d5;
+  border-radius: 13px;
+  overflow: hidden;
+  scroll-margin-top: 20px;
+}
+.notepad-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 22px 25px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfdf8;
+}
+.notepad-header > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.notepad-icon {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  height: 41px;
+  border-radius: 10px;
+  background: #e8f1e1;
+  color: #628b50;
+}
+.notepad-header h2 {
+  font-size: 19px;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  line-height: 1.5;
+  margin-top: 6px;
+  color: #49663b;
+}
+.draft-state {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 10px;
+  color: #83a16e;
+  white-space: nowrap;
+}
+.draft-state.error {
+  color: #b5795a;
+}
+.notepad-body {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+}
+.coding-problem {
+  padding: 23px;
+  background: #fbfcf9;
+  border-right: 1px solid var(--line);
+}
+.coding-problem h3 {
+  font-size: 11px;
+  color: #7a8e67;
+  margin-bottom: 13px;
+}
+.coding-problem > p {
+  font-size: 12px;
+  line-height: 1.95;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #718067;
+}
+.coding-guidance {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  background: #eef4e8;
+  border: 1px solid #e0e9d7;
+  border-radius: 8px;
+  padding: 13px;
+  margin-top: 24px;
+}
+.coding-guidance svg {
+  flex-shrink: 0;
+  color: #89a273;
+  margin-top: 2px;
+}
+.coding-guidance p {
+  font-size: 10px;
+  line-height: 1.9;
+  color: #879879;
+}
+.coding-problem > small {
+  display: block;
+  font-size: 9px;
+  line-height: 1.8;
+  color: #9ba58f;
+  margin-top: 18px;
+}
+.code-workspace {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.code-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 12px 18px;
+  background: #f5f8f1;
+  border-bottom: 1px solid #e7eddf;
+}
+.code-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 9px;
+  color: #8d9e7b;
+}
+.code-toolbar select {
+  border: 1px solid #dfe7d6;
+  border-radius: 5px;
+  padding: 6px 9px;
+  background: #fff;
+  color: #6c805b;
+  font-size: 10px;
+}
+.code-toolbar > span {
+  font-size: 9px;
+  color: #9aa98b;
+}
+.code-input {
+  display: block;
+  border: 0;
+  outline-offset: -3px;
+  width: 100%;
+  min-height: 350px;
+  resize: vertical;
+  padding: 22px 24px;
+  background: #fdfefb;
+  color: #395237;
+  font:
+    13px/1.9 "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    monospace;
+  tab-size: 4;
+  border-radius: 0;
+  white-space: pre;
+  overflow: auto;
+}
+.code-input:focus {
+  outline: 2px solid #a5b992;
+}
+.code-input:read-only {
+  background: #f8faf5;
+  color: #718166;
+}
+.notepad-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  align-items: center;
+  margin-top: auto;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+}
+.notepad-actions > span {
+  font-size: 10px;
+  color: #9ba98d;
+}
+.notepad-actions .button {
+  font-size: 10px;
+}
+.coding-help {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 22px;
+  border-top: 1px solid var(--line);
+  background: #fafcf6;
+  flex-wrap: wrap;
+}
+.coding-help input {
+  flex: 1;
+  min-width: 150px;
+  border: 1px solid #dce6d3;
+  background: #fff;
+  border-radius: 6px;
+  padding: 11px 12px;
+  font-size: 11px;
+  color: #6e805f;
+}
+.coding-help .button {
+  font-size: 10px;
+  min-height: 38px;
+}
+.coding-help > p {
+  flex-basis: 100%;
+  font-size: 10px;
+  color: #a08c6a;
+}
+.coding-notepad > .alert {
+  margin: 16px 20px;
+}
+.coding-task-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  margin-bottom: -12px;
+}
+.coding-task-tabs button {
+  font-size: 10px;
+  border: 1px solid #e0e7d8;
+  background: #fff;
+  border-radius: 5px;
+  padding: 9px 12px;
+  color: #96a287;
+}
+.coding-task-tabs button.selected {
+  border-color: #a8c197;
+  background: #edf4e6;
+  color: #6e8e54;
+}
+.interview-guidance {
+  font:
+    12px/1.8 "SFMono-Regular",
+    Consolas,
+    monospace;
+  background: #f6f9f0;
+  border: 1px solid #e6eddb;
+  padding: 13px 16px;
+  border-radius: 7px;
+  margin-top: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #6d805a;
+}
+.assistance-label {
+  display: inline-block;
+  font-size: 8px;
+  letter-spacing: 0.3px;
+  background: #f5eddb;
+  color: #a1884f;
+  padding: 4px 6px;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+.interview-config label.practice-hints {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.6;
+}
+.interview-config .practice-hints input {
+  display: inline-block;
+  width: 13px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+@media (max-width: 850px) {
+  .notepad-body {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  .coding-problem {
+    padding: 18px;
+  }
+  .code-input {
+    padding: 18px;
+    font-size: 12px;
+  }
+  .code-toolbar > span {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .notepad-header {
+    padding: 17px;
+    align-items: flex-start;
+  }
+  .notepad-header h2 {
+    font-size: 18px;
+  }
+  .notepad-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .notepad-header .eyebrow {
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+  .draft-state {
+    font-size: 8px;
+  }
+  .notepad-body {
+    grid-template-columns: 1fr;
+  }
+  .coding-problem {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .coding-problem > p {
+    font-size: 11px;
+    line-height: 1.85;
+  }
+  .coding-guidance {
+    margin-top: 15px;
+  }
+  .code-input {
+    min-height: 290px;
+    font-size: 12px;
+  }
+  .coding-help {
+    padding: 15px;
+    gap: 8px;
+  }
+  .coding-help input {
+    flex-basis: 100%;
+    order: 2;
+  }
+  .coding-help .button {
+    flex: 1;
+    font-size: 9px;
+  }
+  .notepad-actions {
+    padding: 12px 15px;
+  }
+  .interview-config .practice-hints {
+    grid-column: 1/-1;
+  }
+}
+.notepad-launcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px 16px;
+  flex-wrap: wrap;
+}
+.notepad-launcher .button {
+  font-size: 11px;
+  border-color: #b9cdae;
+  background: #f0f6e9;
+  color: #577f43;
+}
+.notepad-launcher > span {
+  font-size: 10px;
+  color: #93a186;
+}
+@media (max-width: 600px) {
+  .notepad-launcher {
+    gap: 8px;
+  }
+  .notepad-launcher > span {
+    font-size: 9px;
+  }
+}

@@ -33,6 +33,15 @@ class FakeLLM:
         self.calls.append(messages)
         if self.fail:
             raise HTTPException(502, "Model unavailable")
+        if schema and "speech" in schema.get("properties", {}):
+            return json.dumps(
+                {
+                    "speech": "What tradeoff did you make in your project?",
+                    "action": "speak",
+                    "task": None,
+                    "notes": "",
+                }
+            )
         if schema:
             return json.dumps(
                 {

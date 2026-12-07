@@ -503,6 +503,7 @@ export default function Home() {
                   <ul>
                     <li>Create and edit English interviewer drafts</li>
                     <li>Cohere Transcribe 2.0 speech endpoint integration</li>
+                    <li>Live coding notepad, hints, and saved submissions</li>
                     <li>Configure evaluator prompts and weighted criteria</li>
                     <li>Set resume, recording, and proctoring requirements</li>
                     <li>Publish, archive, and duplicate configurations</li>
@@ -518,7 +519,7 @@ export default function Home() {
                     <li>Supabase sign-in and company workspace permissions</li>
                     <li>Assignments, resume uploads, and readiness checks</li>
                     <li>Attendee meetings and streaming voice</li>
-                    <li>Candidate coding workspace and Judge0 execution</li>
+                    <li>Isolated code execution with Judge0</li>
                     <li>Recording ingestion, proctoring, and evaluation</li>
                   </ul>
                 </div>
